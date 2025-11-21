@@ -1,65 +1,107 @@
-import Image from "next/image";
 
-export default function Home() {
+import Image from "next/image";
+import Link from "next/link";
+import InstallBox from "@/components/InstallBox"; 
+
+async function getMilkeeStats() {
+  try {
+    const [registryRes, downloadsRes] = await Promise.all([
+      fetch("https://registry.npmjs.org/milkee", { next: { revalidate: 3600 } }), 
+      fetch("https://api.npmjs.org/downloads/point/last-month/milkee", { next: { revalidate: 3600 } }),
+    ]);
+
+    if (!registryRes.ok || !downloadsRes.ok) throw new Error("Failed to fetch");
+
+    const registry = await registryRes.json();
+    const downloads = await downloadsRes.json();
+
+    return {
+      version: registry["dist-tags"].latest,
+      lastUpdated: new Date(registry.time.modified).toLocaleDateString("ja-JP"),
+      downloads: downloads.downloads.toLocaleString(),
+    };
+  } catch (error) {
+    console.error(error);
+    return { version: "0.0.1", lastUpdated: "-", downloads: "0" };
+  }
+}
+
+export default async function Home() {
+  const stats = await getMilkeeStats();
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex min-h-screen w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <main className="flex flex-col items-center justify-center p-12 text-center min-h-screen">
+      
+      <a 
+        href="https://www.npmjs.com/package/milkee" 
+        target="_blank" 
+        rel="noreferrer"
+        className="mb-10 p-3 bg-milk-cream rounded-3xl shadow-lg transform hover:scale-[1.02] transition duration-300 block"
+      >
+        <div className="relative overflow-hidden rounded-2xl border-[3px] border-coffee bg-white">
+          <Image
+            src="/img/milkee-logo.png"
+            alt="Milkee Logo"
+            width={320}
+            height={200}
+            className="object-cover w-auto h-auto"
+            priority
+          />
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
+      </a>
+
+      <h1 className="text-5xl font-extrabold text-coffee-dark mb-4 tracking-tight">
+        Milkee
+      </h1>
+      
+      <p className="text-xl text-coffee-light max-w-2xl mb-8 leading-relaxed">
+        A delightful build tool for CoffeeScript. <br />
+        Simple, fast, and creamy smooth.
+      </p>
+
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 w-full max-w-2xl mb-10">
+        <StatsCard label="Latest Version" value={`v${stats.version}`} />
+        <StatsCard label="Monthly Downloads" value={stats.downloads} />
+        <StatsCard label="Last Updated" value={stats.lastUpdated} />
+      </div>
+
+      <InstallBox />
+
+      <div className="flex gap-4">
+        <Link
+          href="/docs"
+          className="px-8 py-3 bg-coffee text-milk font-bold rounded-full hover:bg-coffee-light transition shadow-lg hover:shadow-xl transform hover:-translate-y-0.5"
+        >
+          Get Started
+        </Link>
+        <Link
+          href="/plugins"
+          className="px-8 py-3 bg-white text-coffee border-2 border-coffee font-bold rounded-full hover:bg-milk-cream transition shadow-md"
+        >
+          Find Plugins
+        </Link>
+      </div>
+      
+      <div className="mt-8">
+        <a 
+          href="https://www.npmjs.com/package/milkee" 
+          target="_blank" 
+          rel="noreferrer"
+          className="text-coffee-light hover:text-coffee hover:underline text-sm flex items-center gap-1"
+        >
+           View on npm registry &rarr;
+        </a>
+      </div>
+
+    </main>
+  );
+}
+
+function StatsCard({ label, value }: { label: string, value: string }) {
+  return (
+    <div className="bg-white border border-milk-dark p-4 rounded-xl shadow-sm flex flex-col items-center">
+      <span className="text-xs font-bold text-coffee-light uppercase tracking-wider mb-1">{label}</span>
+      <span className="text-xl font-bold text-coffee-dark">{value}</span>
     </div>
   );
 }
